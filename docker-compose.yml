@@ -1,4 +1,3 @@
-version: '3.8'
 services:
   api-gateway:
     build: ./api-gateway
@@ -8,63 +7,81 @@ services:
     environment:
       - REDIS_URL=redis://redis:6379
       - RABBITMQ_URL=amqp://rabbitmq:5672
+      # Inside Docker, services reach each other by container name, not localhost
+      - IDENTITY_SERVICE_URL=http://identity-service:3001
+      - POST_SERVICE_URL=http://post-service:3002
+      - MEDIA_SERVICE_URL=http://media-service:3003
+      - SEARCH_SERVICE_URL=http://search-service:3004
     depends_on:
-      - redis
-      - rabbitmq
+      redis:
+        condition: service_started
+      rabbitmq:
+        condition: service_healthy
 
   identity-service:
     build: ./identity-service
     env_file: ./identity-service/.env
     environment:
+      - PORT=3001
       - REDIS_URL=redis://redis:6379
       - RABBITMQ_URL=amqp://rabbitmq:5672
     depends_on:
-      - redis
-      - rabbitmq
-    
+      redis:
+        condition: service_started
+      rabbitmq:
+        condition: service_healthy
+
   post-service:
     build: ./post-service
     env_file: ./post-service/.env
     environment:
+      - PORT=3002
       - REDIS_URL=redis://redis:6379
       - RABBITMQ_URL=amqp://rabbitmq:5672
     depends_on:
-      - redis
-      - rabbitmq
+      redis:
+        condition: service_started
+      rabbitmq:
+        condition: service_healthy
 
   media-service:
     build: ./media-service
     env_file: ./media-service/.env
     environment:
+      - PORT=3003
       - REDIS_URL=redis://redis:6379
       - RABBITMQ_URL=amqp://rabbitmq:5672
     depends_on:
-      - redis
-      - rabbitmq
+      redis:
+        condition: service_started
+      rabbitmq:
+        condition: service_healthy
 
   search-service:
     build: ./search-service
     env_file: ./search-service/.env
     environment:
+      - PORT=3004
       - REDIS_URL=redis://redis:6379
       - RABBITMQ_URL=amqp://rabbitmq:5672
     depends_on:
-      - redis
-      - rabbitmq
+      redis:
+        condition: service_started
+      rabbitmq:
+        condition: service_healthy
 
+  redis:
+    image: "redis:alpine"
+    ports:
+      - "6379:6379"
 
-redis:
-  image: "redis:alpine"
-  ports:
-    - "6379:6379"
-
-rabbitmq:
-  image: "rabbitmq:3-management"
-  ports:
-    - "5672:5672"
-    - "15672:15672"
-  healthcheck:
-    test: ["CMD", "rabbitmq-diagnostics", "-q","ping"]
-    interval: 30s
-    timeout: 10s
-    retries: 5
+  rabbitmq:
+    image: "rabbitmq:3-management"
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 10s
+      retries: 10
